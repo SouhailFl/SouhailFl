@@ -214,11 +214,5 @@ def languages(user):
 if __name__ == "__main__":
     os.makedirs("assets", exist_ok=True)
     today = dt.datetime.now(dt.timezone.utc).date()
-    user = fetch()
-    icons = "https://raw.githubusercontent.com/rahuldkjain/github-profile-readme-generator/master/src/images/icons/Social/"
-    cards = {"rpg": render(user, today), "intro": intro(), "streak": streaks(user, today), "languages": languages(user)}
-    for name, file in (("linkedin", "linked-in-alt"), ("facebook", "facebook"), ("instagram", "instagram"), ("discord", "discord")):
-        cards[name] = icon(f"{icons}{file}.svg", name)
-    for name, svg in cards.items():
-        with open(f"assets/{name}.svg", "w", encoding="utf-8") as f:
-            f.write(svg)
+    with open("assets/rpg.svg", "w", encoding="utf-8") as f:
+        f.write(render(fetch(), today))

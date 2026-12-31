@@ -19,7 +19,7 @@ def text(x, y, s, size=13, fill=TEXT, anchor="start", weight=400):
 
 
 def box(x, y, w, h):
-    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="14" fill="#0D1117" fill-opacity=".45" stroke="url(#edge)" stroke-width="1.5"/>'
+    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="14" fill="#0D1117" fill-opacity=".45" stroke="{ORANGE}" stroke-width="1.5"/>'
 
 
 def bar(x, y, w, ratio, color, delay):
@@ -142,7 +142,7 @@ def frame(w, h, body, label, style="", pad=16):
             '<filter id="frost" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="22"/></filter>'
             f'<clipPath id="frame"><rect {area} rx="{pad + 6}"/></clipPath></defs>')
     glass = (f'<g clip-path="url(#frame)">{back}<rect {area} fill="#0D1117" opacity=".3"/></g>'
-             f'<rect x="{1 - pad}" y="{1 - pad}" width="{W - 2}" height="{H - 2}" rx="{pad + 5}" fill="none" stroke="url(#edge)" stroke-width="2"/>')
+             f'<rect x="{1 - pad}" y="{1 - pad}" width="{W - 2}" height="{H - 2}" rx="{pad + 5}" fill="none" stroke="{ORANGE}" stroke-width="2"/>')
     font = "text{font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif}"
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{-pad} {-pad} {W} {H}" width="{W}" height="{H}" role="img" '
             f'aria-label="{label}"><style>{font}{style}</style>{defs}{glass}{body}</svg>')

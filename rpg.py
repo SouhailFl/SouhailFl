@@ -3,7 +3,7 @@ import base64, datetime as dt, json, math, os, urllib.request
 LOGIN = os.environ.get("LOGIN", "SouhailFl")
 ORANGE, TEAL, TEXT, DIM = "#F2A33A", "#3FA7A3", "#F0F3F6", "#C3CCD6"
 QUERY = """query($u:String!){user(login:$u){
- repositories(privacy:PUBLIC,ownerAffiliations:OWNER,isFork:false,first:100){totalCount nodes{primaryLanguage{name}}}
+ repositories(privacy:PUBLIC,ownerAffiliations:OWNER,isFork:false,first:100){totalCount nodes{primaryLanguage{name} languages(first:10){edges{size node{name}}}}}
  contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}}}}"""
 
 
@@ -122,25 +122,103 @@ def render(user, today):
 @keyframes pop{from{transform:scale(0)}}
 @keyframes draw{from{stroke-dashoffset:1}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}"""
-    try:  # frosted glass over a tiny copy of the banner
+    return frame(900, 500, "".join(o), "Level, stats, quests and monthly activity", style)
+
+
+def frame(w, h, body, label, style="", pad=16):
+    """Frosted glass over a tiny copy of the banner, shared by every card."""
+    W, H = w + 2 * pad, h + 2 * pad
+    area = f'x="{-pad}" y="{-pad}" width="{W}" height="{H}"'
+    try:
         with open("assets/backdrop.jpg", "rb") as f:
             art = "data:image/jpeg;base64," + base64.b64encode(f.read()).decode()
-        back = f'<image href="{art}" x="-60" y="-60" width="1052" height="652" preserveAspectRatio="xMidYMid slice" filter="url(#frost)"/>'
+        back = (f'<image href="{art}" x="{-pad - 60}" y="{-pad - 60}" width="{W + 120}" height="{H + 120}" '
+                'preserveAspectRatio="xMidYMid slice" filter="url(#frost)"/>')
     except OSError:
-        back = '<rect x="-16" y="-16" width="932" height="532" fill="url(#edge)"/>'
-    defs = ('<defs><linearGradient id="edge" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="900" y2="500">'
+        back = f'<rect {area} fill="url(#edge)"/>'
+    defs = (f'<defs><linearGradient id="edge" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="{w}" y2="{h}">'
             f'<stop offset="0" stop-color="{ORANGE}"/><stop offset=".5" stop-color="#FFE3A8" stop-opacity=".35"/>'
             f'<stop offset="1" stop-color="{TEAL}"/></linearGradient>'
             '<filter id="frost" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="22"/></filter>'
-            '<clipPath id="frame"><rect x="-16" y="-16" width="932" height="532" rx="22"/></clipPath></defs>')
-    glass = (f'<g clip-path="url(#frame)">{back}<rect x="-16" y="-16" width="932" height="532" fill="#0D1117" opacity=".3"/></g>'
-             '<rect x="-15" y="-15" width="930" height="530" rx="21" fill="none" stroke="url(#edge)" stroke-width="2"/>')
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -16 932 532" width="932" height="532" role="img" '
-            f'aria-label="Level, stats, quests and monthly activity"><style>{style}</style>{defs}{glass}{"".join(o)}</svg>')
+            f'<clipPath id="frame"><rect {area} rx="{pad + 6}"/></clipPath></defs>')
+    glass = (f'<g clip-path="url(#frame)">{back}<rect {area} fill="#0D1117" opacity=".3"/></g>'
+             f'<rect x="{1 - pad}" y="{1 - pad}" width="{W - 2}" height="{H - 2}" rx="{pad + 5}" fill="none" stroke="url(#edge)" stroke-width="2"/>')
+    font = "text{font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif}"
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{-pad} {-pad} {W} {H}" width="{W}" height="{H}" role="img" '
+            f'aria-label="{label}"><style>{font}{style}</style>{defs}{glass}{body}</svg>')
+
+
+def remote(url, mime):
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        return f"data:{mime};base64," + base64.b64encode(urllib.request.urlopen(req, timeout=30).read()).decode()
+    except OSError:
+        return ""
+
+
+def intro():
+    lines = [text(20, 62, "Hey \U0001F44B, I'm Souhail Fellaki", 30, weight=700),
+             text(20, 112, "A passionate tech enthusiast from Morocco who loves", 17),
+             text(20, 138, "coding, cloud computing, and automation \U0001F501 \U0001F4BB", 17),
+             text(20, 190, "\U0001F4EB How to reach me:", 15, DIM),
+             text(20, 216, "souhailfellaki@gmail.com", 17, ORANGE, weight=600)]
+    gif = remote("https://i.ibb.co/d2DC1Sn/animesher-com-code-computer-html-197855.gif", "image/gif")
+    if gif:
+        lines.append(f'<image href="{gif}" x="520" y="0" width="380" height="260"/>')
+    return frame(900, 260, "".join(lines), "Souhail Fellaki, tech enthusiast from Morocco")
+
+
+def icon(url, label):
+    white = ('<filter id="white"><feColorMatrix type="matrix" values="0 0 0 0 .94 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1 0"/></filter>')
+    art = remote(url, "image/svg+xml")
+    body = (f'{white}<image href="{art}" x="4" y="4" width="32" height="32" filter="url(#white)"/>' if art
+            else text(20, 25, label[:2], 14, anchor="middle"))
+    return frame(40, 40, body, label, pad=8)
+
+
+def streaks(user, today):
+    cal = user["contributionsCollection"]["contributionCalendar"]
+    counts = [d["contributionCount"] for w in cal["weeks"] for d in w["contributionDays"]
+              if d["date"] <= today.isoformat()]
+    longest = run = 0
+    for n in counts:
+        run = run + 1 if n else 0
+        longest = max(longest, run)
+    if counts and not counts[-1]:
+        counts.pop()
+    now = 0
+    while counts and counts.pop():
+        now += 1
+    body = [text(16, 24, "STREAK", 11, DIM)]
+    for x, value, name in ((65, cal["totalContributions"], "Last year"), (209, now, "Current streak"), (353, longest, "Longest streak")):
+        body += [text(x, 100, value, 34, ORANGE, "middle", 700), text(x, 128, name, 13, DIM, "middle")]
+    return frame(418, 170, "".join(body), "Contribution streak")
+
+
+def languages(user):
+    totals = {}
+    for r in user["repositories"]["nodes"]:
+        for e in r.get("languages", {}).get("edges", []):
+            totals[e["node"]["name"]] = totals.get(e["node"]["name"], 0) + e["size"]
+    body = [text(16, 24, "MOST USED LANGUAGES", 11, DIM)]
+    colors = [ORANGE, TEAL, "#E5694F", "#7C93C3", "#8FB35A"]
+    top = sorted(totals.items(), key=lambda p: -p[1])[:5]
+    for i, (name, size) in enumerate(top):
+        y, share = 52 + i * 26, size / sum(totals.values())
+        body += [text(16, y, name, 13), bar(150, y - 9, 195, share, colors[i], .15 * i),
+                 text(402, y, f"{share:.1%}", 12, DIM, "end")]
+    style = ".grow{transform-box:fill-box;transform-origin:left;animation:grow 1.2s ease-out both}@keyframes grow{from{transform:scaleX(0)}}"
+    return frame(418, 170, "".join(body), "Top languages", style)
 
 
 if __name__ == "__main__":
     os.makedirs("assets", exist_ok=True)
     today = dt.datetime.now(dt.timezone.utc).date()
-    with open("assets/rpg.svg", "w", encoding="utf-8") as f:
-        f.write(render(fetch(), today))
+    user = fetch()
+    icons = "https://raw.githubusercontent.com/rahuldkjain/github-profile-readme-generator/master/src/images/icons/Social/"
+    cards = {"rpg": render(user, today), "intro": intro(), "streak": streaks(user, today), "languages": languages(user)}
+    for name, file in (("linkedin", "linked-in-alt"), ("facebook", "facebook"), ("instagram", "instagram"), ("discord", "discord")):
+        cards[name] = icon(f"{icons}{file}.svg", name)
+    for name, svg in cards.items():
+        with open(f"assets/{name}.svg", "w", encoding="utf-8") as f:
+            f.write(svg)

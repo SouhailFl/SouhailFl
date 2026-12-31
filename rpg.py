@@ -1,7 +1,7 @@
-import datetime as dt, json, math, os, random, urllib.request
+import base64, datetime as dt, json, math, os, urllib.request
 
 LOGIN = os.environ.get("LOGIN", "SouhailFl")
-ORANGE, TEAL, TEXT, DIM = "#F2A33A", "#3FA7A3", "#E6EDF3", "#8B949E"
+ORANGE, TEAL, TEXT, DIM = "#F2A33A", "#3FA7A3", "#F0F3F6", "#C3CCD6"
 QUERY = """query($u:String!){user(login:$u){
  repositories(privacy:PUBLIC,ownerAffiliations:OWNER,isFork:false,first:100){totalCount nodes{primaryLanguage{name}}}
  contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}}}}"""
@@ -19,12 +19,12 @@ def text(x, y, s, size=13, fill=TEXT, anchor="start", weight=400):
 
 
 def box(x, y, w, h):
-    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="#161B22" stroke="#30363D"/>'
+    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="14" fill="#0D1117" fill-opacity=".45" stroke="url(#edge)" stroke-width="1.5"/>'
 
 
 def bar(x, y, w, ratio, color, delay):
     fill = max(0, min(1, ratio)) * w
-    return (f'<rect x="{x}" y="{y}" width="{w}" height="8" rx="4" fill="#30363D"/>'
+    return (f'<rect x="{x}" y="{y}" width="{w}" height="8" rx="4" fill="#FFFFFF" fill-opacity=".14"/>'
             f'<rect class="grow" style="animation-delay:{delay}s" x="{x}" y="{y}" width="{fill:.1f}" height="8" rx="4" fill="{color}"/>')
 
 
@@ -73,7 +73,7 @@ def render(user, today):
 
     poly = lambda rs: " ".join("%.1f,%.1f" % point(i, r) for i, r in enumerate(rs))
     for k in (.25, .5, .75, 1):
-        o.append(f'<polygon points="{poly([R * k] * 5)}" fill="none" stroke="#30363D"/>')
+        o.append(f'<polygon points="{poly([R * k] * 5)}" fill="none" stroke="#FFFFFF" stroke-opacity=".18"/>')
     values = [max(.08, min(1, v / top)) * R for _, v, top in axes]
     o.append(f'<polygon class="pop" points="{poly(values)}" fill="{ORANGE}" fill-opacity=".25" stroke="{ORANGE}" stroke-width="2"/>')
     for i, (name, v, _) in enumerate(axes):
@@ -114,24 +114,29 @@ def render(user, today):
         o += [f'<circle cx="{x}" cy="{y:.1f}" r="3" fill="{ORANGE}"/>',
               text(x, f"{y - 9:.1f}", n, 11, TEXT, "middle"), text(x, 484, d.strftime("%b"), 11, DIM, "middle")]
 
-    # fireflies, like the ones in the banner
-    rnd = random.Random(7)
-    for _ in range(18):
-        o.append(f'<circle class="fly" cx="{rnd.randint(10, 890)}" cy="{rnd.randint(10, 490)}" r="{rnd.choice([1.5, 2, 2.5])}" '
-                 f'fill="#FFD27A" style="animation-duration:{rnd.randint(5, 11)}s;animation-delay:-{rnd.randint(0, 9)}s"/>')
-
     style = """text{font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif}
 .grow{transform-box:fill-box;transform-origin:left;animation:grow 1.2s ease-out both}
 .pop{transform-origin:450px 160px;animation:pop 1.4s ease-out both}
 .draw{stroke-dasharray:1;animation:draw 2.2s ease-out both}
-.fly{opacity:0;animation:fly ease-in-out infinite}
 @keyframes grow{from{transform:scaleX(0)}}
 @keyframes pop{from{transform:scale(0)}}
 @keyframes draw{from{stroke-dashoffset:1}}
-@keyframes fly{50%{opacity:.8;transform:translate(14px,-22px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}"""
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 500" width="900" height="500" role="img" '
-            f'aria-label="Level, stats, quests and monthly activity"><style>{style}</style>{"".join(o)}</svg>')
+    try:  # frosted glass over a tiny copy of the banner
+        with open("assets/backdrop.jpg", "rb") as f:
+            art = "data:image/jpeg;base64," + base64.b64encode(f.read()).decode()
+        back = f'<image href="{art}" x="-60" y="-60" width="1052" height="652" preserveAspectRatio="xMidYMid slice" filter="url(#frost)"/>'
+    except OSError:
+        back = '<rect x="-16" y="-16" width="932" height="532" fill="url(#edge)"/>'
+    defs = ('<defs><linearGradient id="edge" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="900" y2="500">'
+            f'<stop offset="0" stop-color="{ORANGE}"/><stop offset=".5" stop-color="#FFE3A8" stop-opacity=".35"/>'
+            f'<stop offset="1" stop-color="{TEAL}"/></linearGradient>'
+            '<filter id="frost" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="22"/></filter>'
+            '<clipPath id="frame"><rect x="-16" y="-16" width="932" height="532" rx="22"/></clipPath></defs>')
+    glass = (f'<g clip-path="url(#frame)">{back}<rect x="-16" y="-16" width="932" height="532" fill="#0D1117" opacity=".3"/></g>'
+             '<rect x="-15" y="-15" width="930" height="530" rx="21" fill="none" stroke="url(#edge)" stroke-width="2"/>')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -16 932 532" width="932" height="532" role="img" '
+            f'aria-label="Level, stats, quests and monthly activity"><style>{style}</style>{defs}{glass}{"".join(o)}</svg>')
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@
 
 <p>A passionate tech enthusiast from Morocco who loves coding, cloud computing, and automation 🔁 💻</p>
 
-<p>📫 How to reach me: <a href="mailto:souhailfellaki@gmail.com">souhailfellaki@gmail.com</a></p>
+<p>📫 How to reach me: <a href="mailto:souhailfellaki@gmail.com"><img src="./assets/email.svg" alt="souhailfellaki@gmail.com" height="20" align="top" /></a></p>
 
 <p>
   <a href="https://www.linkedin.com/in/souhail-fellaki-1b1759262/"><img src="https://raw.githubusercontent.com/rahuldkjain/github-profile-readme-generator/master/src/images/icons/Social/linked-in-alt.svg" alt="LinkedIn" height="30" width="40" /></a>

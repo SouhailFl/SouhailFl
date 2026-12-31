@@ -84,19 +84,10 @@ def render(user, today):
               text(f"{x:.0f}", f"{y + 15:.0f}", v, 13, TEXT, anchor, 600)]
 
     # quests
-    start = dt.date(2027, 1, 3)
-    words = ["01111 10000 01110 00001 11110", "01110 10001 10001 10001 01110", "10001 10001 10001 10001 01110",
-             "10001 10001 11111 10001 10001", "01110 10001 11111 10001 10001", "111 010 010 010 111",
-             "1000 1000 1000 1000 1111"]
-    rows = ["0".join(w.split()[r] for w in words) for r in range(5)]
-    name_days = 0
-    for i in range(max(0, (today - start).days + 1)):
-        week, wd = divmod(i, 7)
-        if week < len(rows[0]) and 1 <= wd <= 5 and rows[wd - 1][week] == "1":
-            name_days += 1
-    total_name = sum(r.count("1") for r in rows)
+    last = today.replace(day=1) - dt.timedelta(1)
+    last_month = sum(n for d, n in days if (d.year, d.month) == (last.year, last.month))
     quests = [("Commit today", min(1, days[-1][1] if days else 0), 1), ("Hold a 7-day streak", streak, 7),
-              ("Earn 100 XP this month", month, 100), ("Write SOUHAIL on the graph", name_days, total_name)]
+              ("Earn 100 XP this month", month, 100), ("Beat last month's XP", month, last_month + 1)]
     o.append(text(650, 30, "QUEST LOG", 11, DIM))
     for i, (name, v, top) in enumerate(quests):
         y = 66 + i * 60
